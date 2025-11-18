@@ -138,6 +138,8 @@ int main(int argc, char *argv[], char *envp[])
 	BUILD_BUG_ON(__CTL_STR != SYSCTL_TYPE__CTL_STR);
 	/* We use it for fd overlap handling in clone_service_fd() */
 	BUG_ON(get_service_fd(SERVICE_FD_MIN + 1) < get_service_fd(SERVICE_FD_MAX - 1));
+	
+	printf("Hello CRIU!\n");
 
 	if (fault_injection_init()) {
 		pr_err("Failed to initialize fault injection when initializing crtools.\n");

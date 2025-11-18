@@ -332,7 +332,7 @@ static int dump_task_exe_link(pid_t pid, MmEntry *mm)
 	return ret;
 }
 
-static int dump_task_fs(pid_t pid, struct parasite_dump_misc *misc, struct cr_imgset *imgset)
+static int __maybe_unused dump_task_fs(pid_t pid, struct parasite_dump_misc *misc, struct cr_imgset *imgset)
 {
 	struct fd_parms p;
 	FsEntry fe = FS_ENTRY__INIT;
@@ -722,7 +722,7 @@ err:
 	return -1;
 }
 
-static int dump_task_ids(struct pstree_item *item, const struct cr_imgset *cr_imgset)
+static int __maybe_unused dump_task_ids(struct pstree_item *item, const struct cr_imgset *cr_imgset)
 {
 	return pb_write_one(img_from_set(cr_imgset, CR_FD_IDS), item->ids, PB_IDS);
 }
@@ -1121,7 +1121,7 @@ static int dump_signal_queue(pid_t tid, SignalQueueEntry **sqe, bool group)
 	return ret;
 }
 
-static int dump_task_signals(pid_t pid, struct pstree_item *item)
+static int __maybe_unused dump_task_signals(pid_t pid, struct pstree_item *item)
 {
 	int i, ret;
 
@@ -1257,7 +1257,7 @@ err:
 	return -1;
 }
 
-static int dump_task_rseq(pid_t pid, struct pstree_item *item)
+static int __maybe_unused dump_task_rseq(pid_t pid, struct pstree_item *item)
 {
 	int i;
 	struct criu_rseq_cs *thread_rseq_cs;
@@ -1287,7 +1287,7 @@ free_rseq:
 
 static struct proc_pid_stat pps_buf;
 
-static int dump_task_threads(struct parasite_ctl *parasite_ctl, const struct pstree_item *item)
+static int __maybe_unused dump_task_threads(struct parasite_ctl *parasite_ctl, const struct pstree_item *item)
 {
 	int i, ret = 0;
 
@@ -1433,7 +1433,7 @@ err:
 	return ret;
 }
 
-static int dump_task_cgroup(struct parasite_ctl *parasite_ctl, const struct pstree_item *item)
+static int __maybe_unused dump_task_cgroup(struct parasite_ctl *parasite_ctl, const struct pstree_item *item)
 {
 	struct parasite_dump_cgroup_args cgroup_args, *info;
 	int i;
@@ -1588,28 +1588,29 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err;
 	}
 
-	if (!shared_fdtable(item)) {
-		dfds = xmalloc(sizeof(*dfds));
-		if (!dfds)
-			goto err;
+	// if (!shared_fdtable(item)) {
+	// 	dfds = xmalloc(sizeof(*dfds));
+	// 	if (!dfds)
+	// 		goto err;
 
-		ret = collect_fds(pid, &dfds);
-		if (ret) {
-			pr_err("Collect fds (pid: %d) failed with %d\n", pid, ret);
-			goto err;
-		}
+	// 	ret = collect_fds(pid, &dfds);
+	// 	if (ret) {
+	// 		pr_err("Collect fds (pid: %d) failed with %d\n", pid, ret);
+	// 		goto err;
+	// 	}
 
-		parasite_ensure_args_size(drain_fds_size(dfds));
-	}
+	// 	parasite_ensure_args_size(drain_fds_size(dfds));
+	// }
 
-	ret = parse_posix_timers(pid, &proc_args);
-	if (ret < 0) {
-		pr_err("Can't read posix timers file (pid: %d)\n", pid);
-		goto err;
-	}
+	// ret = parse_posix_timers(pid, &proc_args);
+	// if (ret < 0) {
+	// 	pr_err("Can't read posix timers file (pid: %d)\n", pid);
+	// 	goto err;
+	// }
 
-	parasite_ensure_args_size(posix_timers_dump_size(proc_args.timer_n));
+	// parasite_ensure_args_size(posix_timers_dump_size(proc_args.timer_n));
 
+	/*
 	ret = dump_task_signals(pid, item);
 	if (ret) {
 		pr_err("Dump %d signals failed %d\n", pid, ret);
@@ -1621,6 +1622,7 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		pr_err("Dump %d rseq failed %d\n", pid, ret);
 		goto err;
 	}
+	*/
 
 	parasite_ctl = parasite_infect_seized(pid, item, &vmas);
 	if (!parasite_ctl) {
@@ -1628,29 +1630,29 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err;
 	}
 
-	ret = fixup_thread_rseq(item, 0);
-	if (ret) {
-		pr_err("Fixup rseq for %d failed %d\n", pid, ret);
-		goto err;
-	}
+	// ret = fixup_thread_rseq(item, 0);
+	// if (ret) {
+	// 	pr_err("Fixup rseq for %d failed %d\n", pid, ret);
+	// 	goto err;
+	// }
 
 	if (fault_injected(FI_DUMP_EARLY)) {
 		pr_info("fault: CRIU sudden detach\n");
 		kill(getpid(), SIGKILL);
 	}
 
-	if (root_ns_mask & CLONE_NEWPID && root_item == item) {
-		int pfd;
+	// if (root_ns_mask & CLONE_NEWPID && root_item == item) {
+	// 	int pfd;
 
-		pfd = parasite_get_proc_fd_seized(parasite_ctl);
-		if (pfd < 0) {
-			pr_err("Can't get proc fd (pid: %d)\n", pid);
-			goto err_cure;
-		}
+	// 	pfd = parasite_get_proc_fd_seized(parasite_ctl);
+	// 	if (pfd < 0) {
+	// 		pr_err("Can't get proc fd (pid: %d)\n", pid);
+	// 		goto err_cure;
+	// 	}
 
-		if (install_service_fd(CR_PROC_FD_OFF, pfd) < 0)
-			goto err_cure;
-	}
+	// 	if (install_service_fd(CR_PROC_FD_OFF, pfd) < 0)
+	// 		goto err_cure;
+	// }
 
 	ret = parasite_fixup_vdso(parasite_ctl, pid, &vmas);
 	if (ret) {
@@ -1658,17 +1660,17 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err_cure;
 	}
 
-	ret = parasite_collect_aios(parasite_ctl, &vmas); /* FIXME -- merge with above */
-	if (ret) {
-		pr_err("Failed to check aio rings (pid: %d)\n", pid);
-		goto err_cure;
-	}
+	// ret = parasite_collect_aios(parasite_ctl, &vmas); /* FIXME -- merge with above */
+	// if (ret) {
+	// 	pr_err("Failed to check aio rings (pid: %d)\n", pid);
+	// 	goto err_cure;
+	// }
 
-	ret = parasite_dump_misc_seized(parasite_ctl, &misc);
-	if (ret) {
-		pr_err("Can't dump misc (pid: %d)\n", pid);
-		goto err_cure;
-	}
+	// ret = parasite_dump_misc_seized(parasite_ctl, &misc);
+	// if (ret) {
+	// 	pr_err("Can't dump misc (pid: %d)\n", pid);
+	// 	goto err_cure;
+	// }
 
 	item->pid->ns[0].virt = misc.pid;
 	pstree_insert_pid(item->pid);
@@ -1686,12 +1688,15 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 	if (!cr_imgset)
 		goto err_cure;
 
+	/*
 	ret = dump_task_ids(item, cr_imgset);
 	if (ret) {
 		pr_err("Dump ids (pid: %d) failed with %d\n", pid, ret);
 		goto err_cure;
 	}
+	*/
 
+	/*
 	if (dfds) {
 		ret = dump_task_files_seized(parasite_ctl, item, dfds);
 		if (ret) {
@@ -1704,6 +1709,7 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 			goto err_cure;
 		}
 	}
+	*/
 
 	mdc.pre_dump = false;
 	mdc.lazy = opts.lazy_pages;
@@ -1714,23 +1720,23 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 	if (ret)
 		goto err_cure;
 
-	ret = parasite_dump_sigacts_seized(parasite_ctl, item);
-	if (ret) {
-		pr_err("Can't dump sigactions (pid: %d) with parasite\n", pid);
-		goto err_cure;
-	}
+	// ret = parasite_dump_sigacts_seized(parasite_ctl, item);
+	// if (ret) {
+	// 	pr_err("Can't dump sigactions (pid: %d) with parasite\n", pid);
+	// 	goto err_cure;
+	// }
 
-	ret = parasite_dump_itimers_seized(parasite_ctl, item);
-	if (ret) {
-		pr_err("Can't dump itimers (pid: %d)\n", pid);
-		goto err_cure;
-	}
+	// ret = parasite_dump_itimers_seized(parasite_ctl, item);
+	// if (ret) {
+	// 	pr_err("Can't dump itimers (pid: %d)\n", pid);
+	// 	goto err_cure;
+	// }
 
-	ret = parasite_dump_posix_timers_seized(&proc_args, parasite_ctl, item);
-	if (ret) {
-		pr_err("Can't dump posix timers (pid: %d)\n", pid);
-		goto err_cure;
-	}
+	// ret = parasite_dump_posix_timers_seized(&proc_args, parasite_ctl, item);
+	// if (ret) {
+	// 	pr_err("Can't dump posix timers (pid: %d)\n", pid);
+	// 	goto err_cure;
+	// }
 
 	ret = dump_task_core_all(parasite_ctl, item, &pps_buf, cr_imgset, &misc);
 	if (ret) {
@@ -1738,11 +1744,13 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err_cure;
 	}
 
+	/*
 	ret = dump_task_cgroup(parasite_ctl, item);
 	if (ret) {
 		pr_err("Dump cgroup of threads in process (pid: %d) failed with %d\n", pid, ret);
 		goto err_cure;
 	}
+	*/
 
 	ret = compel_stop_daemon(parasite_ctl);
 	if (ret) {
@@ -1750,11 +1758,13 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err_cure;
 	}
 
+	/*
 	ret = dump_task_threads(parasite_ctl, item);
 	if (ret) {
 		pr_err("Can't dump threads\n");
 		goto err_cure;
 	}
+	*/
 
 	/*
 	 * On failure local map will be cured in cr_dump_finish()
@@ -1775,18 +1785,18 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 		goto err;
 	}
 
-	ret = dump_task_fs(pid, &misc, cr_imgset);
-	if (ret) {
-		pr_err("Dump fs (pid: %d) failed with %d\n", pid, ret);
-		goto err;
-	}
+	// ret = dump_task_fs(pid, &misc, cr_imgset);
+	// if (ret) {
+	// 	pr_err("Dump fs (pid: %d) failed with %d\n", pid, ret);
+	// 	goto err;
+	// }
 
 	exit_code = 0;
 err:
 	close_cr_imgset(&cr_imgset);
 	close_pid_proc();
 	free_mappings(&vmas);
-	xfree(dfds);
+	// xfree(dfds);
 	return exit_code;
 
 err_cure:
@@ -2167,14 +2177,14 @@ int cr_dump_tasks(pid_t pid)
 	if (init_stats(DUMP_STATS))
 		goto err;
 
-	if (cr_plugin_init(CR_PLUGIN_STAGE__DUMP))
-		goto err;
+	// if (cr_plugin_init(CR_PLUGIN_STAGE__DUMP))
+	// 	goto err;
 
-	if (lsm_check_opts())
-		goto err;
+	// if (lsm_check_opts())
+	// 	goto err;
 
-	if (irmap_load_cache())
-		goto err;
+	// if (irmap_load_cache())
+	// 	goto err;
 
 	if (cpu_init())
 		goto err;
@@ -2182,11 +2192,11 @@ int cr_dump_tasks(pid_t pid)
 	if (vdso_init_dump())
 		goto err;
 
-	if (cgp_init(opts.cgroup_props, opts.cgroup_props ? strlen(opts.cgroup_props) : 0, opts.cgroup_props_file))
-		goto err;
+	// if (cgp_init(opts.cgroup_props, opts.cgroup_props ? strlen(opts.cgroup_props) : 0, opts.cgroup_props_file))
+	// 	goto err;
 
-	if (parse_cg_info())
-		goto err;
+	// if (parse_cg_info())
+	// 	goto err;
 
 	if (prepare_inventory(&he))
 		goto err;
@@ -2196,8 +2206,8 @@ int cr_dump_tasks(pid_t pid)
 			goto err;
 	}
 
-	if (connect_to_page_server_to_send() < 0)
-		goto err;
+	// if (connect_to_page_server_to_send() < 0)
+	// 	goto err;
 
 	if (setup_alarm_handler())
 		goto err;
@@ -2211,45 +2221,46 @@ int cr_dump_tasks(pid_t pid)
 	if (collect_pstree())
 		goto err;
 
-	if (checkpoint_devices())
-		goto err;
+	// if (checkpoint_devices())
+	// 	goto err;
 
 	if (collect_pstree_ids())
 		goto err;
 
-	if (network_lock())
-		goto err;
+	// if (network_lock())
+	// 	goto err;
 
-	if (rpc_query_external_files())
-		goto err;
+	// if (rpc_query_external_files())
+	// 	goto err;
 
-	if (collect_file_locks())
-		goto err;
+	// if (collect_file_locks())
+	// 	goto err;
 
-	if (collect_namespaces(true) < 0)
-		goto err;
+	// if (collect_namespaces(true) < 0)
+	// 	goto err;
 
 	glob_imgset = cr_glob_imgset_open(O_DUMP);
 	if (!glob_imgset)
 		goto err;
 
-	if (seccomp_collect_dump_filters() < 0)
-		goto err;
+	// if (seccomp_collect_dump_filters() < 0)
+	// 	goto err;
 
 	/* Errors handled later in detect_pid_reuse */
-	parent_ie = get_parent_inventory();
+	// parent_ie = get_parent_inventory();
+	parent_ie = NULL;
 
-	if (collect_and_suspend_lsm() < 0)
-		goto err;
+	// if (collect_and_suspend_lsm() < 0)
+	// 	goto err;
 
 	for_each_pstree_item(item) {
 		if (dump_one_task(item, parent_ie))
 			goto err;
 	}
 
-	ret = run_plugins(DUMP_DEVICES_LATE, pid);
-	if (ret && ret != -ENOTSUP)
-		goto err;
+	// ret = run_plugins(DUMP_DEVICES_LATE, pid);
+	// if (ret && ret != -ENOTSUP)
+		// goto err;
 
 	if (parent_ie) {
 		inventory_entry__free_unpacked(parent_ie, NULL);
@@ -2262,21 +2273,21 @@ int cr_dump_tasks(pid_t pid)
 	 * given to some newer thread since then, we may be unable to dump
 	 * all this.
 	 */
-	if (dead_pid_conflict())
-		goto err;
+	// if (dead_pid_conflict())
+	// 	goto err;
 
 	/* MNT namespaces are dumped after files to save remapped links */
-	if (dump_mnt_namespaces() < 0)
-		goto err;
+	// if (dump_mnt_namespaces() < 0)
+	// 	goto err;
 
-	if (dump_file_locks())
-		goto err;
+	// if (dump_file_locks())
+	// 	goto err;
 
-	if (dump_verify_tty_sids())
-		goto err;
+	// if (dump_verify_tty_sids())
+	// 	goto err;
 
-	if (dump_zombies())
-		goto err;
+	// if (dump_zombies())
+	// 	goto err;
 
 	if (dump_pstree(root_item))
 		goto err;
@@ -2287,46 +2298,46 @@ int cr_dump_tasks(pid_t pid)
 	 * ipc shared memory, but an ipc namespace is dumped in a child
 	 * process.
 	 */
-	ret = cr_dump_shmem();
-	if (ret)
-		goto err;
+	// ret = cr_dump_shmem();
+	// if (ret)
+	// 	goto err;
 
-	if (root_ns_mask) {
-		ret = dump_namespaces(root_item, root_ns_mask);
-		if (ret)
-			goto err;
-	}
+	// if (root_ns_mask) {
+	// 	ret = dump_namespaces(root_item, root_ns_mask);
+	// 	if (ret)
+	// 		goto err;
+	// }
 
-	if ((root_ns_mask & CLONE_NEWTIME) == 0) {
-		ret = dump_time_ns(0);
-		if (ret)
-			goto err;
-	}
+	// if ((root_ns_mask & CLONE_NEWTIME) == 0) {
+	// 	ret = dump_time_ns(0);
+	// 	if (ret)
+	// 		goto err;
+	// }
 
-	if (dump_aa_namespaces() < 0)
-		goto err;
+	// if (dump_aa_namespaces() < 0)
+	// 	goto err;
 
-	ret = dump_cgroups();
-	if (ret)
-		goto err;
+	// ret = dump_cgroups();
+	// if (ret)
+	// 	goto err;
 
-	ret = fix_external_unix_sockets();
-	if (ret)
-		goto err;
+	// ret = fix_external_unix_sockets();
+	// if (ret)
+	// 	goto err;
 
-	ret = tty_post_actions();
-	if (ret)
-		goto err;
+	// ret = tty_post_actions();
+	// if (ret)
+	// 	goto err;
 
-	ret = inventory_save_uptime(&he);
-	if (ret)
-		goto err;
+	// ret = inventory_save_uptime(&he);
+	// if (ret)
+	// 	goto err;
 
 	he.has_pre_dump_mode = false;
-	if (found_uprobes_vma()) {
-		he.has_allow_uprobes = true;
-		he.allow_uprobes = true;
-	}
+	// if (found_uprobes_vma()) {
+	// 	he.has_allow_uprobes = true;
+	// 	he.allow_uprobes = true;
+	// }
 
 	ret = write_img_inventory(&he);
 	if (ret)
