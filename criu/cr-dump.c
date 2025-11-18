@@ -233,7 +233,7 @@ static int check_thread_rseq(pid_t tid, const struct parasite_check_rseq *ti_rse
 
 struct cr_imgset *glob_imgset;
 
-static int collect_fds(pid_t pid, struct parasite_drain_fd **dfds)
+static int __maybe_unused collect_fds(pid_t pid, struct parasite_drain_fd **dfds)
 {
 	struct dirent *de;
 	DIR *fd_dir;
@@ -899,7 +899,7 @@ int collect_pstree_ids(void)
 	return 0;
 }
 
-static int collect_file_locks(void)
+static int __maybe_unused collect_file_locks(void)
 {
 	return parse_file_locks();
 }
@@ -1369,7 +1369,7 @@ static int fill_zombies_pids(struct pstree_item *item)
 	return 0;
 }
 
-static int dump_zombies(void)
+static int __maybe_unused dump_zombies(void)
 {
 	struct pstree_item *item;
 	int ret = -1;
@@ -1472,7 +1472,7 @@ static int pre_dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie
 	struct vm_area_list vmas;
 	struct parasite_ctl *parasite_ctl;
 	int ret = -1;
-	struct parasite_dump_misc misc;
+	struct parasite_dump_misc misc = {0};
 	struct mem_dump_ctl mdc;
 
 	vm_area_list_init(&vmas);
@@ -1561,8 +1561,8 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 	int ret, exit_code = -1;
 	struct parasite_dump_misc misc;
 	struct cr_imgset *cr_imgset = NULL;
-	struct parasite_drain_fd *dfds = NULL;
-	struct proc_posix_timers_stat proc_args;
+	struct parasite_drain_fd __maybe_unused *dfds = NULL;
+	struct proc_posix_timers_stat __maybe_unused proc_args;
 	struct mem_dump_ctl mdc;
 
 	vm_area_list_init(&vmas);
@@ -1666,11 +1666,11 @@ static int dump_one_task(struct pstree_item *item, InventoryEntry *parent_ie)
 	// 	goto err_cure;
 	// }
 
-	// ret = parasite_dump_misc_seized(parasite_ctl, &misc);
-	// if (ret) {
-	// 	pr_err("Can't dump misc (pid: %d)\n", pid);
-	// 	goto err_cure;
-	// }
+	ret = parasite_dump_misc_seized(parasite_ctl, &misc);
+	if (ret) {
+		pr_err("Can't dump misc (pid: %d)\n", pid);
+		goto err_cure;
+	}
 
 	item->pid->ns[0].virt = misc.pid;
 	pstree_insert_pid(item->pid);
